@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Proyecto Prometeo | Copiloto Molecular PET-Zero</title>
+  <style>
+    :root {
+      --bg: #0b0f19;
+      --card: #131a2a;
+      --border: #23304d;
+      --primary: #38bdf8;
+      --accent: #10b981;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+    body { background: var(--bg); color: var(--text); line-height: 1.6; padding: 2rem 1rem; }
+    .container { max-width: 920px; margin: 0 auto; }
+    header { text-align: center; margin-bottom: 2.5rem; }
+    .badge { display: inline-block; background: rgba(56, 189, 248, 0.12); color: var(--primary); padding: 0.3rem 0.8rem; border-radius: 999px; font-size: 0.85rem; font-weight: 600; margin-bottom: 0.8rem; border: 1px solid rgba(56, 189, 248, 0.3); }
+    h1 { font-size: 2.3rem; letter-spacing: -0.02em; margin-bottom: 0.5rem; }
+    header p { color: var(--muted); max-width: 650px; margin: 0 auto; }
+    .panel { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 1.5rem; margin-bottom: 1.5rem; }
+    .controls { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem; align-items: end; }
+    label { display: block; font-size: 0.85rem; color: var(--muted); margin-bottom: 0.4rem; }
+    input { width: 100%; background: var(--bg); border: 1px solid var(--border); color: var(--text); padding: 0.65rem 0.8rem; border-radius: 8px; font-size: 1rem; }
+    button { background: linear-gradient(135deg, #0284c7, #10b981); color: white; border: none; padding: 0.72rem 1.2rem; border-radius: 8px; font-weight: 700; font-size: 1rem; cursor: pointer; transition: opacity 0.2s; width: 100%; }
+    button:hover { opacity: 0.9; }
+    .stats { display: flex; gap: 1.5rem; flex-wrap: wrap; margin-bottom: 1rem; font-size: 0.9rem; color: var(--muted); }
+    .stats strong { color: var(--text); }
+    table { width: 100%; border-collapse: collapse; margin-top: 1rem; }
+    th, td { text-align: left; padding: 0.85rem 0.75rem; border-bottom: 1px solid var(--border); font-size: 0.92rem; }
+    th { color: var(--muted); font-weight: 600; }
+    .tag-gain { color: var(--accent); font-weight: 700; }
+    .mut-pill { display: inline-block; background: #1e293b; border: 1px solid #334155; padding: 0.15rem 0.45rem; border-radius: 6px; font-family: monospace; font-size: 0.82rem; margin-right: 0.3rem; }
+    .seq-box { background: var(--bg); border: 1px solid var(--border); padding: 0.8rem; border-radius: 8px; font-family: monospace; font-size: 0.8rem; word-break: break-all; color: var(--muted); margin-top: 0.5rem; }
+    footer { text-align: center; margin-top: 2rem; font-size: 0.85rem; color: var(--muted); }
+    footer a { color: var(--primary); text-decoration: none; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="badge">RETO PILOTO #01 · OPERACIÓN PET-ZERO</div>
+      <h1>Copiloto Molecular Prometeo</h1>
+      <p>Simulador abierto de cribado evolutivo <em>in silico</em> para optimizar la termoestabilidad y actividad de la enzima <strong>IsPETase</strong>.</p>
+    </header>
+
+    <div class="panel">
+      <div class="controls">
+        <div>
+          <label for="generaciones">Variantes a simular</label>
+          <input type="number" id="generaciones" value="1000" min="50" max="20000" />
+        </div>
+        <div>
+          <label for="mutaciones">Mutaciones por variante</label>
+          <input type="number" id="mutaciones" value="3" min="1" max="10" />
+        </div>
+        <div>
+          <button onclick="ejecutarSimulacion()">Ejecutar Cribado In Silico</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel" id="resultados" style="display:none;">
+      <div class="stats" id="resumenStats"></div>
+      <table>
+        <thead>
+          <tr>
+            <th>Ranking</th>
+            <th>Variante</th>
+            <th>Aptitud</th>
+            <th>Mejora</th>
+            <th>Mutaciones (Tríada Protegida)</th>
+          </tr>
+        </thead>
+        <tbody id="tablaCuerpo"></tbody>
+      </table>
+      <div style="margin-top: 1.2rem;">
+        <label>Secuencia FASTA de la variante #1 (lista para AlphaFold / ESM-2):</label>
+        <div class="seq-box" id="mejorSecuencia"></div>
+      </div>
+    </div>
+
+    <footer>
+      Código abierto bajo licencia MIT · <a href="https://github.com/manologn17-crypto/proyecto-prometeo-core" target="_blank">Repositorio en GitHub</a>
+    </footer>
+  </div>
+
+  <script>
+    const SECUENCIA_BASE =
+      "MNFPRASRLMQAAVLGGLMAVSAAATAQTNPYARGPNPTAASLEASAGPFTVRSFTVSRPS" +
+      "GYGAGTVYYPTNAGGTVGAIAIVPGYTARQSSIKWWGPRLASHGFVVITIDTNSTLDQPS" +
+      "SRSSQQMAALRQVASLNGTSSSPIYGKVDTARMGVMGWSMGGGGSLISAANNPSLKAAAP" +
+      "QAPWDSSTNFSSVTVPTLIFACENDSIAPVNSSALPIYDSMSRNAKQFLEINGGSHSCANS" +
+      "GNSNQALIGKKGVAWMKRFMDNDTRYSTFACENPNSTRVSDFRTANCSLEDPAANKARKE" +
+      "AARV";
+
+    const PROTEGIDAS = new Set([159, 205, 236]);
+    const AMINOACIDOS = "ACDEFGHIKLMNPQRSTVWY";
+    const PESOS = {
+      W: 1.8, Y: 1.5, F: 1.4, I: 1.2, V: 1.1, L: 1.1,
+      P: 1.3, A: 0.8, T: 0.7, S: 0.6, N: 0.5, Q: 0.5,
+      G: 0.4, M: 0.6, C: 0.9, H: 0.7, R: 0.3, K: 0.3,
+      D: 0.2, E: 0.2
+    };
+
+    function calcularAptitud(seq) {
+      let estabilidad = 0;
+      let hidro = 0;
+      for (const aa of seq) {
+        estabilidad += PESOS[aa] || 0.5;
+        if ("AILMFWV".includes(aa)) hidro++;
+      }
+      const ratio = hidro / seq.length;
+      const penalizacion = Math.abs(ratio - 0.42) * 100;
+      return Number((estabilidad - penalizacion).toFixed(3));
+    }
+
+    function mutar(seqBase, numMut) {
+      const arr = seqBase.split("");
+      const disponibles = [];
+      for (let i = 28; i < arr.length; i++) {
+        if (!PROTEGIDAS.has(i)) disponibles.push(i);
+      }
+      const muts = [];
+      for (let m = 0; m < numMut; m++) {
+        const idxRand = Math.floor(Math.random() * disponibles.length);
+        const pos = disponibles.splice(idxRand, 1)[0];
+        const orig = arr[pos];
+        const cand = AMINOACIDOS.replace(orig, "");
+        const nuevo = cand[Math.floor(Math.random() * cand.length)];
+        arr[pos] = nuevo;
+        muts.push(`${orig}${pos + 1}${nuevo}`);
+      }
+      return { secuencia: arr.join(""), mutaciones: muts };
+    }
+
+    function ejecutarSimulacion() {
+      const gens = Math.min(Math.max(parseInt(document.getElementById("generaciones").value) || 1000, 10), 50000);
+      const nMut = Math.min(Math.max(parseInt(document.getElementById("mutaciones").value) || 3, 1), 15);
+      const baseScore = calcularAptitud(SECUENCIA_BASE);
+      const candidatas = [];
+
+      for (let i = 1; i <= gens; i++) {
+        const { secuencia, mutaciones } = mutar(SECUENCIA_BASE, nMut);
+        const aptitud = calcularAptitud(secuencia);
+        if (aptitud > baseScore) {
+          candidatas.push({ nombre: `PROM-PET-${String(i).padStart(3, "0")}`, secuencia, mutaciones, aptitud });
+        }
+      }
+
+      candidatas.sort((a, b) => b.aptitud - a.aptitud);
+      const top = candidatas.slice(0, 5);
+
+      document.getElementById("resumenStats").innerHTML = `
+        <span>Aptitud Enzima Base: <strong>${baseScore}</strong></span>
+        <span>Variantes evaluadas: <strong>${gens}</strong></span>
+        <span>Candidatas superiores: <strong>${candidatas.length}</strong></span>
+      `;
+
+      const tbody = document.getElementById("tablaCuerpo");
+      tbody.innerHTML = "";
+      top.forEach((v, idx) => {
+        const mejora = (((v.aptitud - baseScore) / baseScore) * 100).toFixed(2);
+        const pills = v.mutaciones.map(m => `<span class="mut-pill">${m}</span>`).join("");
+        tbody.innerHTML += `
+          <tr>
+            <td><strong>#${idx + 1}</strong></td>
+            <td>${v.nombre}</td>
+            <td>${v.aptitud}</td>
+            <td class="tag-gain">+${mejora}%</td>
+            <td>${pills}</td>
+          </tr>
+        `;
+      });
+
+      if (top.length > 0) {
+        document.getElementById("mejorSecuencia").textContent = `>${top[0].nombre} | Aptitud: ${top[0].aptitud}\n${top[0].secuencia}`;
+      }
+      document.getElementById("resultados").style.display = "block";
+    }
+  </script>
+</body>
+</html>
