@@ -20,3 +20,4 @@ Nuestro primer hito técnico consiste en utilizar modelos abiertos de predicció
 
 ## Contacto y Comunidad
 - **Manifiesto oficial:** https://app.notion.com/p/Proyecto-Prometeo-438a54e0f2af8009abf0c0fedc45d4d7?source=copy_link
+- - **Copiloto Molecular en vivo (Web MVP):** https://manologn17-crypto.github.io/proyecto-prometeo-core/
